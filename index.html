@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A search for workshop accessibility returns seven documents. Move the cutoff to see how much useful evidence reaches the answer and how much irrelevant text comes with it."
+    />
+    <title>RAG retrieval evaluation with precision and recall at K | Wirebrain</title>
+    <link rel="stylesheet" href="demo.css" />
+    <script src="model.js"></script>
+    <link rel="canonical" href="https://onchainalpha.github.io/rag-retrieval-evaluation/" />
+    <style>
+      body {
+        --accent: #8fe0dc;
+      }
+      .controls {
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      button,
+      input[type="number"],
+      select {
+        font: inherit;
+        padding: 8px 13px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--accent);
+      }
+      input[type="number"],
+      select {
+        height: 42px;
+        background: var(--bg);
+        color: inherit;
+        min-width: 0;
+        max-width: 100%;
+      }
+      input[type="number"] {
+        width: 118px;
+        cursor: text;
+      }
+      input[type="range"] {
+        width: 140px;
+      }
+      label {
+        font-size: 15px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      textarea {
+        resize: vertical;
+        font: 15px/1.5 var(--mono);
+        padding: 12px;
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        color: inherit;
+        overflow-wrap: anywhere;
+        display: block;
+        margin: 10px 0;
+      }
+      .field {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 9px 0;
+        gap: 6px;
+      }
+      .step {
+        border-top: 1px solid var(--line);
+        padding: 12px 0;
+        overflow-wrap: anywhere;
+      }
+      .step p {
+        font-size: 15px;
+      }
+      .tag {
+        overflow-wrap: anywhere;
+      }
+      article h2 {
+        margin-bottom: 15px;
+      }
+      output {
+        font-size: 16px;
+      }
+      pre {
+        font: 15px/1.5 var(--mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 10px 0;
+      }
+      .bar {
+        margin: 12px 0;
+      }
+      #result,
+      strong,
+      p {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 500px) {
+        .controls label {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .field {
+          flex-wrap: wrap;
+        }
+        .row {
+          flex-wrap: wrap;
+        }
+        select {
+          font-size: 14px;
+        }
+      }
+
+      button[disabled] {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:not(:disabled):hover {
+        border-color: var(--accent);
+      }
+      .grid {
+        margin-top: 22px;
+      }
+      article output {
+        order: 0;
+      }
+      article .row {
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      article input[type="range"] {
+        width: 100%;
+        min-width: 0;
+      }
+      .field label {
+        min-width: 0;
+      }
+      .number {
+        color: var(--accent);
+        overflow-wrap: anywhere;
+      }
+      #result {
+        overflow-wrap: anywhere;
+      }
+      #recallHeading {
+        margin-top: 24px;
+      }
+      #precision {
+        color: var(--accent);
+      }
+      #recallBar {
+        background: var(--warm);
+      }
+      #recall {
+        color: var(--warm);
+      }
+      #docs {
+        margin-top: 14px;
+      }
+      #docs label {
+        flex-wrap: nowrap;
+        gap: 8px;
+      }
+      #docs input {
+        flex: 0 0 18px;
+      }
+      #docs .field {
+        margin: 0;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: nowrap;
+      }
+      #docs .field span {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      #docs .field:last-child {
+        border-bottom: 0;
+      }
+    </style>
+  </head>
+  <body class="ai">
+    <main>
+      <header>
+        <a class="brand" href="https://wirebrain.onchainbureau.com/">
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 16 16"
+            width="32"
+            height="32"
+          >
+            <rect width="16" height="16" fill="#07090B" />
+            <path
+              fill="#F3F2ED"
+              d="M8,2L10.25,2C11.955,2 13,3.045 13,4.75L13,6.25L11.75,7.5L14,9L14,11.25C14,12.955 12.955,14 11.25,14L8,14ZM4.75,2L6,2L6,14L4.75,14C3.045,14 2,12.955 2,11.25L2,4.75C2,3.045 3.045,2 4.75,2Z"
+            />
+          </svg>
+          Wirebrain <span>by Onchain Bureau</span>
+        </a>
+        <span class="tag">AI tools / Demo</span>
+      </header>
+      <h1>How much evidence <em>did retrieval miss?</em></h1>
+      <p class="lead">
+        A search for workshop accessibility returns seven documents. Move the cutoff to see how much
+        useful evidence reaches the answer and how much irrelevant text comes with it.
+      </p>
+      <noscript>Turn on JavaScript to try the example.</noscript>
+      <div class="controls">
+        <label for="cutoff">Documents retrieved · K</label
+        ><input id="cutoff" type="range" min="1" max="7" value="3" /><output
+          id="k"
+          for="cutoff"
+        ></output
+        ><button id="six">Try six</button><button id="reset">Reset</button>
+      </div>
+      <div class="grid">
+        <article>
+          <h2>Ranked documents</h2>
+          <p>Check every relevant document, including those outside the cutoff.</p>
+          <div id="docs"></div>
+        </article>
+        <article>
+          <h2 id="precisionHeading">Precision</h2>
+          <div class="number" id="precision"></div>
+          <div class="bar"><b id="precisionBar"></b></div>
+          <p id="found"></p>
+          <h2 id="recallHeading">Recall</h2>
+          <div class="number" id="recall"></div>
+          <div class="bar"><b id="recallBar"></b></div>
+          <p id="coverage"></p>
+          <p class="math" id="misses"></p>
+        </article>
+      </div>
+      <p id="result" class="result" role="status"></p>
+      <p class="note">
+        This offline retrieval-augmented generation example uses a fixed ranking and editable binary
+        judgments. It measures retrieval for one fictional query. It does not evaluate answer
+        quality or contact a model.
+      </p>
+    </main>
+    <footer>
+      <p>
+        Want the rest of the code?
+        <a href="mailto:info@onchainbureau.com?subject=GitHub%20%2F%20rag-retrieval-evaluation"
+          >Email Onchain Bureau</a
+        >
+        or ask about joining <a href="https://t.me/web3bdhub">Web3 BD Hub</a> by referral.
+      </p>
+      <a href="https://wirebrain.onchainbureau.com/">Explore Wirebrain ↗</a>
+    </footer>
+    <script>
+      const get = (id) => document.getElementById(id);
+
+      const show = (id, text) => {
+        get(id).textContent = text;
+      };
+      const labels = documents.map(([, relevant]) => relevant);
+      for (const [i, [title, relevant]] of documents.entries()) {
+        const row = document.createElement("div");
+        row.className = "field";
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = relevant;
+        box.id = "doc" + i;
+        box.onchange = () => {
+          labels[i] = box.checked;
+          draw();
+        };
+        label.append(box, i + 1 + ". " + title);
+        const status = document.createElement("span");
+        status.id = "status" + i;
+        row.append(label, status);
+        get("docs").append(row);
+      }
+      const percent = (value) =>
+        value === null
+          ? "—"
+          : (100 * value).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "%";
+      function draw() {
+        const k = Number(get("cutoff").value);
+        show("k", k + " / 7");
+        const result = evaluate(labels, k);
+        labels.forEach((v, i) => {
+          const status = get("status" + i);
+          status.textContent = i < k ? "Included" : v ? "Missed" : "Outside";
+          status.className = i < k ? "tag" : "label";
+        });
+        for (const key of ["precision", "recall"]) {
+          show(key + "Heading", (key === "precision" ? "Precision" : "Recall") + " at " + k);
+          show(key, percent(result[key]));
+          get(key + "Bar").style.width = (result[key] ?? 0) * 100 + "%";
+        }
+        show("found", result.hits + " of " + k + " retrieved documents are relevant.");
+        show(
+          "coverage",
+          result.relevant
+            ? result.hits + " of " + result.relevant + " relevant documents were retrieved."
+            : "No relevant documents were marked.",
+        );
+        show(
+          "misses",
+          result.missed.length
+            ? "Missed ranks · " + result.missed.join(", ")
+            : result.relevant
+              ? "All marked documents included."
+              : "Recall has no denominator.",
+        );
+        show(
+          "result",
+          "At K = " +
+            k +
+            ", precision is " +
+            percent(result.precision) +
+            " and recall is " +
+            (result.recall === null ? "undefined" : percent(result.recall)) +
+            ".",
+        );
+      }
+      get("cutoff").oninput = draw;
+      get("six").onclick = () => {
+        get("cutoff").value = 6;
+        draw();
+      };
+      get("reset").onclick = () => {
+        get("cutoff").value = 3;
+        documents.forEach(([, relevant], i) => {
+          labels[i] = relevant;
+          get("doc" + i).checked = relevant;
+        });
+        draw();
+      };
+      draw();
+    </script>
+  </body>
+</html>
